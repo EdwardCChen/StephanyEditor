@@ -121,7 +121,7 @@ Version: $VERSION
 Section: editors
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.10), python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-markdown-it, python3-mdit-py-plugins, python3-linkify-it, python3-pygments
+Depends: python3 (>= 3.10), python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtsvg, python3-pyside6.qtwidgets, python3-markdown-it, python3-mdit-py-plugins, python3-linkify-it, python3-pygments
 Recommends: fonts-noto-cjk, python3-pyside6.qtwebenginecore, python3-pyside6.qtwebenginewidgets
 Maintainer: $MAINTAINER
 Homepage: $HOMEPAGE
