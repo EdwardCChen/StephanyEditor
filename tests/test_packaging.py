@@ -27,6 +27,7 @@ app_id」與「.desktop 檔名」沒有對上。這種不一致用肉眼看很�
 
 from __future__ import annotations
 
+import ast
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -219,6 +220,40 @@ def test_srs008_d_12_every_pure_python_requirement_is_a_deb_dependency():
     assert unmapped == [], f"這些 pip 相依沒有對應的 deb 套件：{unmapped}"
     depends = _control_field("Depends")
     assert [PIP_TO_DEB[n] for n in requirements if PIP_TO_DEB[n] not in depends] == []
+
+
+def _imported_qt_modules() -> set[str]:
+    """`stephany/` 實際 import 的 PySide6 子模組，含寫在函式裡的延遲 import。"""
+    found: set[str] = set()
+    for path in (ROOT / "stephany").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.module == "PySide6":
+                found.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                if node.module.startswith("PySide6."):
+                    found.add(node.module.split(".")[1])
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.startswith("PySide6."):
+                        found.add(alias.name.split(".")[1])
+    return found
+
+
+def test_d_02_every_imported_qt_module_is_a_deb_dependency():
+    """Ubuntu 把 PySide6 拆成一個模組一個套件，pip 版則是一次全裝。
+
+    漏列一個時，從原始碼跑完全正常，裝成 deb 卻一啟動就閃退——QtSvg
+    就這樣漏過一次。只有 WebEngine 缺了會降級（SRS-008 D-11），其餘必須是硬相依。
+    """
+    modules = _imported_qt_modules()
+    assert "QtWidgets" in modules, "沒掃到 import，測試本身壞了"
+    depends = _control_field("Depends")
+    missing = sorted(
+        pkg
+        for pkg in (f"python3-pyside6.{m.lower()}" for m in modules)
+        if "qtwebengine" not in pkg and pkg not in depends
+    )
+    assert missing == [], f"build-deb.sh 的 Depends 漏了：{missing}"
 
 
 def test_srs008_d_12_webengine_is_recommended_not_required():
